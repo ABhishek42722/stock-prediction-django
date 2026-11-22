@@ -1,4 +1,5 @@
 import pandas as pd
+from config import DROPPED, CUT_DATE
 
 raw = pd.read_csv("data/prices.csv", header=[0, 1], index_col=0, parse_dates=True)
 close = raw["Close"].copy()
@@ -32,11 +33,10 @@ features.index.names = ["date", "ticker"]
 
 print("before: ",features.shape)
 
-cut_date = pd.Timestamp("2023-12-11")
-dropped = ["COIN", "META", "RIVN", "PLTR", "UPST", "AFRM", "MRNA"]
+cut_date = pd.Timestamp(CUT_DATE)
 dates=features.index.get_level_values("date")
 tickers=features.index.get_level_values("ticker")
-features=features[(dates<cut_date)&~tickers.isin(dropped)]
+features=features[(dates<cut_date)&~tickers.isin(DROPPED)]
 
 print("after: ",features.shape)
 print("dates:", features.index.get_level_values("date").min(),

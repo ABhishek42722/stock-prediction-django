@@ -1,19 +1,13 @@
 import pandas as pd
+from config import TICKERS, CUT_DATE
 
-TICKERS = [
-    # stable large caps
-    "AAPL", "MSFT", "JPM", "KO", "PG", "JNJ", "WMT", "XOM", "V", "PEP",
-    # growth / tech
-    "NVDA", "AMD", "TSLA", "NFLX", "AMZN", "GOOGL", "CRM", "ADBE", "INTC",
-    # volatile / high-beta
-    "SNAP", "ROKU", "DKNG", "ENPH"
-]
 THRESHOLDS = [3, 5, 7, 9]
 
+last_day = pd.Timestamp(CUT_DATE) - pd.Timedelta(days=1)
 prices = pd.read_csv("data/prices.csv", header=[0, 1], index_col=0, parse_dates=True,skiprows=[2])
 close = prices["Close"][TICKERS]
 close.loc[:"2020-04-23", "DKNG"] = float("nan")
-next_day_return = ((close.shift(-1) / close - 1) * 100).loc["2018-01-01":"2023-12-10"]
+next_day_return = ((close.shift(-1) / close - 1) * 100).loc["2018-01-01":last_day]
 
 total = next_day_return.notna().sum().sum()
 print(f"Total labelled rows: {total}\n")

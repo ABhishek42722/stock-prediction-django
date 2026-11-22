@@ -1,4 +1,5 @@
 import pandas as pd
+from config import CUT_DATE
 
 # Share of each ticker’s trading days with at least one article.
 # Weekend and holiday articles are mapped to the next trading day, 
@@ -10,8 +11,9 @@ import pandas as pd
 
 news = pd.read_csv("data/news_filtered.csv", parse_dates=["Date"])
 
+last_day = pd.Timestamp(CUT_DATE) - pd.Timedelta(days=1)
 prices = pd.read_csv("data/prices.csv", header=[0, 1], index_col=0, parse_dates=True, skiprows=[2])
-prices = prices.loc["2018-01-01":"2023-12-10"]
+prices = prices.loc["2018-01-01":last_day]
 
 # Merging news rows to nearest(<) price rows
 days = pd.DataFrame({"trade_date": prices.index})
