@@ -29,6 +29,3 @@ daily = news.groupby(["Stock_symbol", "trade_date"]).agg(
 ).reset_index()
 
 daily.to_csv("data/daily_sentiment.csv", index=False)
-
-first = daily.groupby("Stock_symbol")["trade_date"].min().sort_values()
-print(first)
