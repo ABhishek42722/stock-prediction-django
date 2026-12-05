@@ -84,6 +84,23 @@ POST /api/predictions/
 - **Ticker universe:** 23 of the 30 planned tickers. COIN, META, RIVN, PLTR, UPST, AFRM and MRNA have no usable news in FNSPID. I checked all 8,552 symbols in the file. The only near-match, `FB` (Facebook's old symbol), has 433 articles between Feb and Jun 2020, which is too few to use, so META was dropped.
 - **Reproduce the check:** `python ml/check_symbols.py`
 
+## Data Split
+
+The model data is split into train, validation and test sets by date.
+
+A **big rise** is a stock whose close the next trading day is at least 9% higher than its close today (`label_return >= 9`). This is the rare event the model tries to catch.
+
+| Split | Dates | Rows | Big rises | Share of rows |
+| --- | --- | --- | --- | --- |
+| Train | 2018-03-14 to 2020-06-30 | 12,738 | 118 | 0.93% |
+| Validation | 2020-07-01 to 2021-12-31 | 8,738 | 58 | 0.66% |
+| Test | 2022-01-03 to 2023-12-08 | 11,201 | 101 | 0.90% |
+
+The train and validation end dates (`TRAIN_END` and `VALID_END`) are stored in `ml/config.py` and read by `ml/split.py`. The test set starts the day after `VALID_END` and runs to the end of the data, which is set by the cutoff date in the same file.
+
+**Why by date and not shuffled:** a model is only useful if it predicts the future from the past, so it must train on earlier days and be tested on later ones. A random split would train on days that come after the test days. It would also put rows from the same day, or from neighbouring days, on both sides: rolling features such as `dist_ma50` share almost all their prices from one day to the next, so the test rows would partly copy the training rows. Both effects make the test score look better than it is.
+
+**Read the scores with the base rate in mind:** the share of big rises differs between the splits (validation is calmer than the test period), and precision depends on how common big rises are.
 
 ## Validation
 
