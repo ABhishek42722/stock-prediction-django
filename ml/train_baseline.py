@@ -37,3 +37,16 @@ print(pred.sum())
 print(precision_score(y_valid, pred, zero_division=0))
 print(recall_score(y_valid, pred))
 print(proba.max(), proba.mean())
+
+# Train the same model with class_weight="balanced" and compare how well it ranks the validation days.
+model_w = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000, class_weight="balanced"))
+model_w.fit(X_train, y_train)
+proba_w = model_w.predict_proba(X_valid)[:, 1]
+
+print("weighted min, mean, max:", proba_w.min(), proba_w.mean(), proba_w.max())
+print("baseline average precision:", average_precision_score(y_valid, proba))
+print("weighted average precision:", average_precision_score(y_valid, proba_w))
+
+for name, p in [("baseline", proba), ("weighted", proba_w)]:
+    top = pd.Series(p).nlargest(64).index
+    print(name, "real big rises among the top 64 days:", y_valid.loc[top].sum())
