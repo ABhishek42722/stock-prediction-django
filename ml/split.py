@@ -1,7 +1,7 @@
 import pandas as pd
 from config import TRAIN_END, VALID_END
 
-data = pd.read_csv("data/model_data.csv", parse_dates=["date"])
+data = pd.read_csv("data/model_data_carry.csv", parse_dates=["date"])
 data["is_big_rise"] = data["label_return"] >= 9
 
 train = data[data["date"] <= TRAIN_END]
