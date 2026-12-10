@@ -126,6 +126,33 @@ Invalid data is rejected with a `400` response that names the field.
 
 The thresholds (3%, 5%, 7%, 9%) follow the high-increase thresholds in the paper below. A prediction at threshold X% is the model's estimated probability that a stock's closing price on the **next trading day** is **at least X%** higher than its closing price on the reference day.
 
+
+## Experiments and findings
+
+All results are on the validation set (2020-07-01 to 2021-12-31, 8,738 rows). The test set (2022-01 to 2023-12) has not been used.
+
+**Target.** A "big rise" is the next trading day's close being at least X% above today's. I used X = 9 (58 validation examples, rate 0.66%) and X = 5 (about 276 validation examples, rate 3.2%). Because big rises are rare, accuracy is meaningless, so I report average precision (AP) and the lift (AP divided by the base rate, i.e. how many times better than chance the ranking is). I also report how many real big rises fall among the 64 highest-ranked days.
+
+**Inputs.** Price indicators (RSI, MACD, MACD signal, distance from 10/20/50-day moving averages, 20-day volatility) and news features built from FinBERT scores on headlines (daily sentiment, a has-news flag, an article count, a covered flag).
+
+| Experiment (validation) | Result |
+| --- | --- |
+| Logistic regression, 9% target, plain / balanced class weights | AP 0.028 / 0.047 (lift 4.3 / 7.1) |
+| Capped 5-day carry-forward of sentiment on no-news days | No measurable difference |
+| Removing the `neutral` score | No loss (slightly higher AP) |
+| Price-only inputs (no news features) | AP 0.027 / 0.046, within noise of the run with news |
+| Logistic regression, 5% target, plain / balanced | AP 0.099 / 0.102 (lift 3.1 / 3.2) |
+| Random forest, 5% target, min leaf 20 / 100 / 300 | AP 0.097 / 0.102 / 0.100 (lift 3.1 / 3.2 / 3.2) |
+
+**What I found.**
+- Class weighting helped most at the 9% target, where the event is rarest; at 5% it made no difference.
+- Daily news sentiment added at most a very small effect that I could not separate from noise. The validation set has only 58 big rises at 9%, so differences of about 0.01 in AP are not reliable.
+- A nonlinear model (random forest) did not beat logistic regression. Five different setups all land at roughly 3 times better than chance at the 5% target, so the model type does not look like the limiting factor. The limit is more likely the inputs or how hard the target is: large one-day moves are mostly driven by events that price indicators and headline sentiment do not capture.
+- This is a research exercise, not a trading signal.
+
+**Next steps.** Test other inputs (volume, market-wide moves, earnings dates, previous returns) and other target definitions; check an embargo gap between splits; use the test set only once at the end.
+
+
 ## Tests
 
 ```
