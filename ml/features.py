@@ -1,9 +1,12 @@
 import pandas as pd
+import numpy as np
 from config import DROPPED, CUT_DATE
 
 raw = pd.read_csv("data/prices.csv", header=[0, 1], index_col=0, parse_dates=True)
 close = raw["Close"].copy()
 close.loc[:"2020-04-23", "DKNG"] = float("nan")
+vol = raw["Volume"].copy()
+vol.loc[:"2020-04-23", "DKNG"] = float("nan")
 
 
 def rsi(series, window=14):
@@ -26,6 +29,7 @@ features = pd.DataFrame({
     "dist_ma20": (close / close.rolling(20).mean() - 1).stack(),
     "dist_ma50": (close / close.rolling(50).mean() - 1).stack(),
     "volatility20": close.pct_change().rolling(20).std().stack(),
+    "volume_ratio": (vol/vol.rolling(20).mean().shift(1)).stack(),
     "label_return": ((close.shift(-1) / close - 1) * 100).stack(),
 })
 features = features.dropna()
@@ -44,3 +48,8 @@ print("dates:", features.index.get_level_values("date").min(),
 print("tickers:", features.index.get_level_values("ticker").nunique())
 print(features.head())
 features.to_csv("data/features.csv")
+
+aapl = features.xs("AAPL", level="ticker")["volume_ratio"]   # use your real level name, or level=1
+print(aapl.loc["2020-02-20":"2020-03-31"])
+print(features["volume_ratio"].describe())
+print(np.isinf(features["volume_ratio"]).sum())
