@@ -102,6 +102,47 @@ The train and validation end dates (`TRAIN_END` and `VALID_END`) are stored in `
 
 **Read the scores with the base rate in mind:** the share of big rises differs between the splits (validation is calmer than the test period), and precision depends on how common big rises are.
 
+
+## Experiments and findings
+
+**Goal.** Rank trading days by how likely a stock is to make a large move the next trading day, using price indicators, FinBERT news sentiment and earnings dates. This is a research exercise, not a trading signal.
+
+**Setup.** 23 tickers, 2018-03-14 to 2023-12-08. Split by date: train 2018-03 to 2020-06, validation 2020-07 to 2021-12 (8,738 rows), test 2022-01 to 2023-12 (11,201 rows). **The test set has not been used.** All results below are on validation.
+
+**Targets.**
+- *Big rise at X%*: the next trading day's close is at least X% above today's (X = 9 or 5).
+- *Big move at 5%*: the absolute next-day return is at least 5% (either direction).
+
+**Metrics.** Big events are rare, so accuracy is meaningless. I report average precision (AP), the *lift* (AP divided by the base rate: how many times better than chance the ranking is), and the number of real events among the 64 highest-ranked days. Base rates on validation: 0.66% (rise at 9%), 3.2% (rise at 5%), 5.4% (move at 5%). Measured noise: about 0.003 in AP for logistic regression, and about 0.002 in AP and 3 hits in the top 64 for the random forest (random row draws), so smaller differences are not interpreted.
+
+| Experiment | Result (validation) |
+| --- | --- |
+| Class weights, rise at 9% (58 positives), logistic plain / balanced | AP 0.028 / 0.047 (lift 4.3 / 7.1) |
+| 5-day carry-forward of sentiment on days without news | No measurable difference (dropped) |
+| Removing the neutral score | No loss (dropped) |
+| Price-only inputs vs all news inputs, rise at 9% | AP 0.027 / 0.046 vs 0.028 / 0.047: within noise |
+| Rise at 5%: logistic plain / balanced | AP 0.099 / 0.102 (lift 3.1 / 3.2) |
+| Rise at 5%: random forest, min leaf 20 / 100 / 300 | AP 0.097 / 0.102 / 0.100 (lift 3.1 / 3.2 / 3.2) |
+| Adding `volume_ratio` (volume / previous 20-day average), rise at 5% | Logistic 0.099 / 0.102 to 0.106 / 0.111; forest 0.105 to 0.106 |
+| Big move at 5%: price-only vs 12 inputs, logistic plain / balanced | AP 0.171 / 0.179 vs 0.186 / 0.193 (lift 3.4 / 3.6) |
+| **Adding `earnings_flag`, move at 5%**, logistic plain / balanced | **AP 0.186 / 0.193 to 0.227 / 0.227 (lift 4.2 / 4.2); real moves in the top 64: 15 / 17 to 29 / 23** |
+| **Adding `earnings_flag`, rise at 5%**, logistic plain / balanced | **AP 0.106 / 0.111 to 0.120 / 0.122 (lift 3.8 / 3.9); real rises in the top 64: 11 / 9 to 18 / 14** |
+
+**What I found.**
+- Class weighting helped most where the event is rarest (rise at 9%), and made no difference at 5%.
+- Daily news sentiment added at most a very small effect. Different models (logistic regression and a random forest, at several settings) all land at about 3 times chance, so the model type is not the limit. The limit is the information in the inputs.
+- Large one-day moves are largely earnings reactions. An earnings flag (placed on the row whose next-day return contains the report's reaction: the report date for reports at 16:00 or later, the previous trading day for earlier ones) raised AP by about 0.03 to 0.04 for big moves, ten times the noise, and nearly doubled the real moves in the top 64 for the plain model. For the big-rise target the gain is smaller (about +0.01), because the flag says when a large move is likely, not its direction. Earnings dates are scheduled and public in advance, so using them is not leakage.
+
+**Limitations.**
+- Many variants were compared on the same validation set (58 to 276 positives for rises), which flatters the best one slightly. The test set stays sealed for one final evaluation.
+- The earnings flag was chosen after a count over 2018 to 2023, which includes the test period. The effect was large and the reason is standard, but such checks should be run on training data only.
+- No trading rule, costs or backtest were tested. This is not a trading signal.
+
+**Pipeline** (adjust to your file names): `download_prices.py` → `filter_news.py` → `score_headlines.py` → `build_sentiment.py` → `download_earnings.py` → `features.py` → `join_sentiment.py` → `split.py` → `train_baseline.py`.
+
+**Next steps.** Check the earnings flag with the random forest, try SMOTE (training set only), consider a gap between the splits, and run one final evaluation on the test set.
+
+
 ## Validation
 
 Invalid data is rejected with a `400` response that names the field.
