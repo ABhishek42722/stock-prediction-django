@@ -164,8 +164,6 @@ FEATURES_PRICE_ONLY = ["rsi", "macd", "macd_signal", "dist_ma10", "dist_ma20", "
 FEATURES_NEW = ["rsi", "macd", "macd_signal", "dist_ma10", "dist_ma20", "dist_ma50", "volatility20", "sentiment", "has_news", "covered", "n_articles", "volume_ratio", "earnings_flag", "earn_size", "days_to_earn", "days_since_earn" ] # 16 features
 FEATURES_14 = [f for f in FEATURES_NEW if f not in ("days_to_earn", "days_since_earn")]
 
-# 1. regression test (14 inputs): compare with Task 23
-train_model(FEATURES_14, 5, True)             # logistic move: plain 0.2352, weighted 0.2394
-train_model(FEATURES_14, 5, False)            # logistic rise: plain 0.1248, weighted 0.1258
-train_model(FEATURES_14, 5, True, "rf")       # forest move: 0.2351, top-64 hits 31
-train_model(FEATURES_14, 5, False, "rf")      # forest rise: 0.1146, hits 14
+train_model_smote(FEATURES_14, 5, True)
+train_model_smote(FEATURES_14, 5, False)
+train_model_smote(FEATURES_14, 5, True, "rf")
