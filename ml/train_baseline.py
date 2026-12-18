@@ -21,15 +21,15 @@ THRESHOLD = 0.05
 
 def train_baseline_model(features,rise,absolute=False):
     if absolute:
-        if "earn_size" in features:
-            print(f"Logistic Regression Results including earnings size for {rise}% move: ")
+        if "days_to_earn" in features:
+            print(f"Logistic Regression Results including earnings proximity for {rise}% move: ")
         else:
-            print(f"Logistic Regression Results without including earnings size for {rise}% move: ")
+            print(f"Logistic Regression Results without including earnings proximity for {rise}% move: ")
     else:
-        if "earn_size" in features:
-            print(f"Logistic Regression Results including earnings size for {rise}% rise: ")
+        if "days_to_earn" in features:
+            print(f"Logistic Regression Results including earnings proximity for {rise}% rise: ")
         else:
-            print(f"Logistic Regression Results without including earnings size for {rise}% rise: ")
+            print(f"Logistic Regression Results without including earnings proximity for {rise}% rise: ")
     # Train and valid tables
     if absolute:
         X_train, y_train = train[features], abs(train["label_return"]) >= rise
@@ -72,15 +72,15 @@ def train_baseline_model(features,rise,absolute=False):
 
 def train_RF_model(features,rise,absolute=False):
     if absolute:
-        if "earn_size" in features:
-            print(f"Random Forest Results including earnings size for {rise}% move: ")
+        if "days_to_earn" in features:
+            print(f"Random Forest Results including earnings proximity for {rise}% move: ")
         else:
-            print(f"Random Forest Results without including earnings size for {rise}% move: ")
+            print(f"Random Forest Results without including earnings proximity for {rise}% move: ")
     else:
-        if "earn_size" in features:
-            print(f"Random Forest Results including earnings size for {rise}% rise: ")
+        if "days_to_earn" in features:
+            print(f"Random Forest Results including earnings proximity for {rise}% rise: ")
         else:
-            print(f"Random Forest Results without including earnings size for {rise}% rise: ")
+            print(f"Random Forest Results without including earnings proximity for {rise}% rise: ")
     # Train and valid tables
     if absolute:
         X_train, y_train = train[features], abs(train["label_return"]) >= rise
@@ -112,19 +112,13 @@ def train_RF_model(features,rise,absolute=False):
     print("random forest real big rises among the top 64 days:", y_valid.loc[top].sum())
 
 
-FEATURES = ["rsi", "macd", "macd_signal", "dist_ma10", "dist_ma20", "dist_ma50", "volatility20", "sentiment", "has_news", "covered", "n_articles" ] # 11 features
+FEATURES_OG = ["rsi", "macd", "macd_signal", "dist_ma10", "dist_ma20", "dist_ma50", "volatility20", "sentiment", "has_news", "covered", "n_articles" ] # 11 features
 FEATURES_PRICE_ONLY = ["rsi", "macd", "macd_signal", "dist_ma10", "dist_ma20", "dist_ma50", "volatility20" ] # 7 features(only price features)
-FEATURES_VOL_RATIO = ["rsi", "macd", "macd_signal", "dist_ma10", "dist_ma20", "dist_ma50", "volatility20", "sentiment", "has_news", "covered", "n_articles", "volume_ratio" ] # 12 features 
-FEATURES_EARN_FLAG = ["rsi", "macd", "macd_signal", "dist_ma10", "dist_ma20", "dist_ma50", "volatility20", "sentiment", "has_news", "covered", "n_articles", "volume_ratio", "earnings_flag" ] # 13 features
-FEATURES_EARN_SIZE = ["rsi", "macd", "macd_signal", "dist_ma10", "dist_ma20", "dist_ma50", "volatility20", "sentiment", "has_news", "covered", "n_articles", "volume_ratio", "earnings_flag", "earn_size" ] # 14 features
+FEATURES_NEW = ["rsi", "macd", "macd_signal", "dist_ma10", "dist_ma20", "dist_ma50", "volatility20", "sentiment", "has_news", "covered", "n_articles", "volume_ratio", "earnings_flag", "earn_size", "days_to_earn", "days_since_earn" ] # 16 features
 
 
-train_baseline_model(FEATURES_EARN_FLAG,5,True)
-train_baseline_model(FEATURES_EARN_SIZE,5,True)
-train_baseline_model(FEATURES_EARN_FLAG,5)
-train_baseline_model(FEATURES_EARN_SIZE,5)
+train_baseline_model(FEATURES_NEW,5,True)
+train_baseline_model(FEATURES_NEW,5)
 
-train_RF_model(FEATURES_EARN_FLAG,5,True)
-train_RF_model(FEATURES_EARN_SIZE,5,True)
-train_RF_model(FEATURES_EARN_FLAG,5)
-train_RF_model(FEATURES_EARN_SIZE,5)
+train_RF_model(FEATURES_NEW,5,True)
+train_RF_model(FEATURES_NEW,5)
