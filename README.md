@@ -142,6 +142,56 @@ The train and validation end dates (`TRAIN_END` and `VALID_END`) are stored in `
 
 **Next steps.** Check the earnings flag with the random forest, try SMOTE (training set only), consider a gap between the splits, and run one final evaluation on the test set.
 
+**Goal.** Rank trading days by how likely a stock is to make a large move the next trading day, using price indicators, FinBERT news sentiment, volume and earnings timing. This is a research exercise, not a trading signal.
+
+**Setup.** 23 tickers, 2018-03-14 to 2023-12-08, split by date: train 2018-03 to 2020-06 (12,738 rows), validation 2020-07 to 2021-12 (8,738 rows), test 2022-01 to 2023-12 (11,201 rows). **The test set has not been used.** All results below are on validation.
+
+**Targets.**
+- *Big rise at X%*: the next trading day's close is at least X% above today's (X = 9 or 5).
+- *Big move at 5%*: the absolute next-day return is at least 5% (either direction).
+
+**Inputs (14 in the final set).** RSI, MACD and its signal line, distance to the 10, 20 and 50-day averages, 20-day volatility, daily news sentiment, news flags (`has_news`, `covered`, `n_articles`), `volume_ratio` (volume divided by the previous 20-day average), `earnings_flag` (the row whose next-day return contains an earnings reaction) and `earn_size` (the ticker's typical absolute move on report days, computed on training rows only and set to 0 on non-report days).
+
+**Metrics.** Big events are rare, so accuracy is meaningless. I report average precision (AP), the *lift* (AP divided by the base rate, i.e. how many times better than chance the ranking is) and the number of real events among the 64 highest-ranked validation days. Base rates on validation: 0.66% (rise at 9%), 3.2% (rise at 5%), 5.4% (move at 5%). Measured noise: about 0.003 AP for logistic regression and about 0.002 AP and 3 hits for the random forest at leaf 100 (not measured at leaf 20), so smaller differences are not interpreted.
+
+| Experiment | Result (validation) |
+| --- | --- |
+| Class weights, rise at 9% (58 positives), logistic plain / balanced | AP 0.028 / 0.047 (lift 4.3 / 7.1) |
+| 5-day carry-forward of sentiment on days without news | No measurable difference (dropped) |
+| Removing the neutral sentiment score | No loss (dropped) |
+| Price-only vs news inputs, rise at 9% | AP 0.027 / 0.046 vs 0.028 / 0.047: within noise |
+| Rise at 5%: logistic plain / balanced | AP 0.099 / 0.102 (lift 3.1 / 3.2) |
+| Rise at 5%: random forest, min leaf 20 / 100 / 300 | AP 0.097 / 0.102 / 0.100 |
+| Adding `volume_ratio`, rise at 5% | Logistic 0.099 / 0.102 to 0.106 / 0.111; forest 0.105 to 0.106 |
+| Big move at 5%: price-only vs 12 inputs, logistic plain / balanced | AP 0.171 / 0.179 vs 0.186 / 0.193 (lift 3.4 / 3.6) |
+| **Adding `earnings_flag`, move at 5%**, logistic plain / balanced | **AP 0.186 / 0.193 to 0.227 / 0.227 (lift 4.2); real moves in the top 64: 15 / 17 to 29 / 23** |
+| **Adding `earnings_flag`, rise at 5%**, logistic plain / balanced | **AP 0.106 / 0.111 to 0.120 / 0.122 (lift 3.8 / 3.9); real rises in the top 64: 11 / 9 to 18 / 14** |
+| `earnings_flag` in the random forest, move at 5% | Leaf 100: 0.184 to 0.190 (small); leaf 20: 0.187 to 0.214 (top-64 hits 20 to 24). The forest needs small leaves to use a flag that covers only about 1.6% of rows |
+| Adding `earn_size`, move at 5%, logistic plain / balanced | AP 0.227 / 0.227 to 0.235 / 0.239 (lift 4.4) |
+| Adding `earn_size`, rise at 5%, logistic plain / balanced | AP 0.120 / 0.122 to 0.125 / 0.126: within noise |
+| Adding `earn_size`, forest leaf 20 | Move: 0.214 to 0.235 (top-64 hits 24 to 31). Rise: 0.109 to 0.115 |
+| Adding `days_to_earn` and `days_since_earn` (capped at 10 days), 14 to 16 inputs | AP changes of +0.002 to +0.005 in all six runs, mostly within noise: no clear gain (not used) |
+| SMOTE (training rows only), logistic, move / rise | AP 0.240 / 0.123, against 0.239 / 0.126 for class weights: no gain |
+| SMOTE (training rows only), forest leaf 20, move | AP 0.216 against 0.235 without it: worse (the forest overfits the synthetic rows) |
+
+**Current best (validation).** Logistic regression with class weights, 14 inputs, big move at 5%: AP 0.239, lift 4.4, 28 real moves in the top 64 days. Random forest (leaf 20): AP 0.235, lift 4.3, 31 in the top 64.
+
+**What I found.**
+- Class weighting helped most where the event is rarest (rise at 9%) and made little difference at 5%. SMOTE did no better than class weights, and hurt the forest.
+- Daily news sentiment added at most a very small effect. Different models (logistic regression, random forest at several settings) land at about the same level, so the model type is not the limit. The limit is the information in the inputs.
+- Large one-day moves are largely earnings reactions. An earnings flag (on the row whose next-day return contains the reaction: the report date for reports at 16:00 or later, the previous trading day for earlier ones) was the largest single gain: AP up by about 0.04 for big moves, about ten times the noise, and nearly twice as many real moves in the top 64. For the big-rise target the gain is smaller (about +0.01), because the flag says *when* a large move is likely, not its direction. Earnings dates are scheduled and public, so using them is not leakage.
+- Each further earnings feature added less than the one before (flag +0.04, `earn_size` +0.01, proximity +0.004), because they overlap the flag.
+
+**Limitations.**
+- Many variants were compared on the same validation set, which flatters the best one slightly. The test set stays sealed for one final evaluation.
+- The earnings flag was chosen after a count over 2018 to 2023, which includes the test period. Such checks should use training data only.
+- `earn_size` rests on about 8 reports per ticker in the training period, and each training row's own label is part of its ticker's average (this inflates the feature on training rows only). A ticker with no training rows (DKNG) gets the average of the others.
+- No trading rule, costs or backtest were tested. This is not a trading signal.
+
+**Pipeline** (adjust to your file names): `download_prices.py` → `filter_news.py` → `score_headlines.py` → `build_sentiment.py` → `download_earnings.py` → `features.py` → `join_sentiment.py` → `split.py` → `train_baseline.py`.
+
+**Next steps.** One final evaluation on the test set with the frozen choices (14 inputs, logistic regression with class weights and the random forest), then add the result here.
+
 
 ## Validation
 
