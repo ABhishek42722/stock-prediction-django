@@ -244,6 +244,21 @@ All results are on the validation set (2020-07-01 to 2021-12-31, 8,738 rows). Th
 **Next steps.** Test other inputs (volume, market-wide moves, earnings dates, previous returns) and other target definitions; check an embargo gap between splits; use the test set only once at the end.
 
 
+## Results
+
+**Final test (run once; protocol written and committed beforehand in `ml/FINAL_PROTOCOL.md`).** Models trained on the training split only, scored on the untouched test split (2022-01 to 2023-12, 11,201 rows). The top-K slice is 82 days, the same share of days as the 64 used on validation.
+
+| Model | Target | Test base rate | AP | Lift | Real events in top 82 |
+| --- | --- | --- | --- | --- | --- |
+| Logistic regression (class weights), 14 inputs | Move at 5% | 7.65% | 0.296 | 3.87 | 38 |
+| Random forest (leaf 20), 14 inputs | Move at 5% | 7.65% | 0.263 | 3.44 | 33 |
+| Logistic regression, 12 inputs (no earnings features) | Move at 5% | 7.65% | 0.242 | 3.17 | 28 |
+| Logistic regression (class weights), 14 inputs | Rise at 5% | 3.93% | 0.157 | 4.01 | 16 |
+| Random forest (leaf 20), 14 inputs | Rise at 5% | 3.93% | 0.151 | 3.84 | 19 |
+| Logistic regression, 12 inputs | Rise at 5% | 3.93% | 0.133 | 3.39 | 18 |
+
+The model ranks large-move days about 3.9 times better than chance (lift) on unseen data, with 38 of the 82 top-ranked days being real 5% moves. Lift is lower than on validation (4.4), as expected after choosing settings on validation. The earnings features also helped on the test set (move: AP 0.242 to 0.296), so that finding holds out of sample. AP is higher than on validation only because 2022 had more large moves (base rate 7.65% against 5.4%).
+
 ## Tests
 
 ```
